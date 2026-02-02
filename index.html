@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kartenwächter – German Card Tracker</title>
+    <meta name="description" content="Track German bank cards, digital wallet support, and new card launches. Compare N26, DKB, Revolut, and more.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['DM Sans', 'system-ui', 'sans-serif'],
+                        mono: ['Space Mono', 'monospace'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body class="min-h-screen bg-zinc-950 text-white font-sans">
+    <div x-data="app()" x-cloak>
+        <!-- Header -->
+        <header class="border-b border-zinc-800 px-6 py-6">
+            <div class="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center text-xl">
+                        💳
+                    </div>
+                    <div>
+                        <div class="font-mono font-bold text-lg tracking-tight">Kartenwächter</div>
+                        <div class="text-xs text-zinc-500">German Card Tracker</div>
+                    </div>
+                </div>
+                <nav class="flex gap-2">
+                    <button 
+                        @click="activeTab = 'banks'"
+                        :class="activeTab === 'banks' ? 'bg-zinc-800 text-white border-zinc-700' : 'text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'"
+                        class="px-4 py-2 rounded-lg text-sm font-medium transition-all border"
+                    >
+                        Banks &amp; Cards
+                    </button>
+                    <button 
+                        @click="activeTab = 'feed'"
+                        :class="activeTab === 'feed' ? 'bg-zinc-800 text-white border-zinc-700' : 'text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'"
+                        class="px-4 py-2 rounded-lg text-sm font-medium transition-all border"
+                    >
+                        Launch Feed
+                    </button>
+                </nav>
+            </div>
+        </header>
+
+        <main class="max-w-6xl mx-auto px-6">
+            <!-- Hero -->
+            <section class="text-center py-16">
+                <h1 class="text-4xl sm:text-5xl font-bold tracking-tight mb-4 bg-gradient-to-b from-white to-zinc-400 bg-clip-text text-transparent">
+                    Track German Bank Cards
+                </h1>
+                <p class="text-lg text-zinc-400 max-w-md mx-auto">
+                    Compare digital wallet support, fees, and features across German banks and neobanks.
+                </p>
+            </section>
+
+            <!-- Banks Tab -->
+            <template x-if="activeTab === 'banks'">
+                <div>
+                    <!-- Search & Filters -->
+                    <section class="max-w-xl mx-auto mb-10">
+                        <div class="relative">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500">🔍</span>
+                            <input
+                                type="text"
+                                placeholder="Search banks or cards..."
+                                x-model="searchQuery"
+                                class="w-full bg-zinc-900 border border-zinc-800 rounded-xl py-4 pl-12 pr-4 text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                            >
+                        </div>
+                        <div class="flex flex-wrap justify-center gap-2 mt-4">
+                            <template x-for="wallet in wallets" :key="wallet.key">
+                                <button
+                                    @click="toggleWalletFilter(wallet.key)"
+                                    :class="walletFilter === wallet.key ? 'bg-blue-500 text-white' : 'bg-zinc-900 border border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-white'"
+                                    class="flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-all"
+                                >
+                                    <span :class="wallet.color" class="w-2 h-2 rounded-full"></span>
+                                    <span x-text="wallet.label"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </section>
+
+                    <!-- Banks Grid -->
+                    <section class="pb-16">
+                        <div class="flex justify-between items-center mb-5">
+                            <span class="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Banks &amp; Cards</span>
+                            <span class="text-sm text-zinc-500" x-text="filteredBanks.length + ' banks'"></span>
+                        </div>
+                        
+                        <div x-show="filteredBanks.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <template x-for="bank in filteredBanks" :key="bank.id">
+                                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 hover:border-zinc-700 transition-all hover:-translate-y-0.5">
+                                    <!-- Bank Header -->
+                                    <div class="flex justify-between items-start mb-4">
+                                        <div class="flex items-center gap-3">
+                                            <div :class="'bg-gradient-to-br ' + bank.gradient" class="w-11 h-11 rounded-xl flex items-center justify-center font-bold text-sm text-white">
+                                                <span x-text="bank.name.slice(0, 2).toUpperCase()"></span>
+                                            </div>
+                                            <div>
+                                                <div class="font-semibold text-white" x-text="bank.name"></div>
+                                                <div class="text-xs text-zinc-500" x-text="bank.typeLabel"></div>
+                                            </div>
+                                        </div>
+                                        <span :class="bank.type === 'neobank' ? 'bg-purple-500/15 text-purple-400' : bank.type === 'direct' ? 'bg-blue-500/15 text-blue-400' : 'bg-orange-500/15 text-orange-400'" class="px-2 py-1 rounded text-[10px] font-semibold uppercase tracking-wide" x-text="bank.type"></span>
+                                    </div>
+
+                                    <!-- Wallet Support -->
+                                    <div class="flex flex-wrap gap-1.5 mb-4">
+                                        <template x-for="(supported, wallet) in bank.wallets" :key="wallet">
+                                            <span :class="supported ? 'bg-emerald-500/15 text-emerald-400' : 'bg-zinc-800 text-zinc-500 line-through opacity-60'" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium">
+                                                <span x-show="supported">✓</span>
+                                                <span x-text="walletNames[wallet]"></span>
+                                            </span>
+                                        </template>
+                                    </div>
+
+                                    <!-- Cards List -->
+                                    <div class="border-t border-zinc-800 pt-3">
+                                        <div class="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider mb-2">Available Cards</div>
+                                        <template x-for="(card, idx) in bank.cards" :key="idx">
+                                            <div class="flex justify-between items-center py-2 border-b border-zinc-800 last:border-b-0">
+                                                <div class="flex items-center gap-2">
+                                                    <div :class="card.network === 'Visa' ? 'from-blue-900 to-blue-950' : card.network === 'Mastercard' ? 'from-red-600 to-orange-500' : 'from-blue-700 to-blue-800'" class="w-8 h-5 rounded flex items-center justify-center text-white text-[8px] font-bold bg-gradient-to-br">
+                                                        <span x-text="card.network === 'Girocard' ? 'GIRO' : card.network.toUpperCase().slice(0, 4)"></span>
+                                                    </div>
+                                                    <span class="text-sm font-medium text-zinc-200" x-text="card.name"></span>
+                                                </div>
+                                                <div class="flex items-center gap-3">
+                                                    <span class="text-[10px] text-zinc-500 font-medium" x-text="card.network"></span>
+                                                    <span :class="card.fee === 'Free' ? 'text-emerald-400' : 'text-zinc-400'" class="text-xs font-semibold" x-text="card.fee"></span>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- Empty State -->
+                        <div x-show="filteredBanks.length === 0" class="text-center py-16 text-zinc-500">
+                            <div class="text-4xl mb-4 opacity-50">🔍</div>
+                            <h3 class="text-lg font-semibold text-zinc-400 mb-2">No banks found</h3>
+                            <p>Try adjusting your search or filters</p>
+                        </div>
+                    </section>
+                </div>
+            </template>
+
+            <!-- Feed Tab -->
+            <template x-if="activeTab === 'feed'">
+                <section class="pb-16">
+                    <div class="flex justify-between items-center mb-5">
+                        <span class="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Recent Updates</span>
+                        <span class="text-sm text-zinc-500" x-text="launchFeed.length + ' updates'"></span>
+                    </div>
+                    <div class="flex flex-col gap-4">
+                        <template x-for="item in launchFeed" :key="item.id">
+                            <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 flex gap-5 hover:border-zinc-700 transition-all">
+                                <div class="min-w-[70px] text-center">
+                                    <div class="text-xs font-semibold text-blue-400 uppercase tracking-wide" x-text="formatDate(item.date).month"></div>
+                                    <div class="text-2xl font-bold text-white" x-text="formatDate(item.date).day"></div>
+                                    <div class="text-xs text-zinc-500" x-text="formatDate(item.date).year"></div>
+                                </div>
+                                <div class="flex-1 border-l border-zinc-800 pl-5">
+                                    <span :class="tagColors[item.type]" class="inline-block px-2 py-1 rounded text-[10px] font-semibold uppercase tracking-wide mb-2" x-text="item.type.replace('-', ' ')"></span>
+                                    <h3 class="font-semibold text-white mb-1" x-text="item.title"></h3>
+                                    <p class="text-sm text-zinc-400 leading-relaxed" x-text="item.description"></p>
+                                    <span class="inline-flex items-center gap-1.5 mt-3 px-2 py-1 bg-zinc-800 rounded text-xs font-medium text-zinc-400">
+                                        🏦 <span x-text="item.bank"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </section>
+            </template>
+        </main>
+
+        <!-- Footer -->
+        <footer class="border-t border-zinc-800 py-6 text-center">
+            <p class="text-sm text-zinc-500">
+                Built by a card payments nerd • Data updated manually • 
+                <a href="https://github.com/YOUR_USERNAME/kartenwachter/issues" class="text-blue-400 hover:underline">Suggest an update</a>
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        function app() {
+            return {
+                activeTab: 'banks',
+                searchQuery: '',
+                walletFilter: null,
+                
+                wallets: [
+                    { key: 'apple', label: 'Apple Pay', color: 'bg-white border border-zinc-600' },
+                    { key: 'google', label: 'Google Pay', color: 'bg-blue-500' },
+                    { key: 'samsung', label: 'Samsung Pay', color: 'bg-blue-900' },
+                    { key: 'garmin', label: 'Garmin Pay', color: 'bg-orange-500' },
+                ],
+                
+                walletNames: {
+                    apple: 'Apple Pay',
+                    google: 'Google Pay',
+                    samsung: 'Samsung Pay',
+                    garmin: 'Garmin Pay'
+                },
+                
+                tagColors: {
+                    'new-card': 'bg-emerald-500/15 text-emerald-400',
+                    'wallet': 'bg-blue-500/15 text-blue-400',
+                    'fee-change': 'bg-orange-500/15 text-orange-400',
+                    'design': 'bg-purple-500/15 text-purple-400',
+                },
+                
+                banks: [
+                    {
+                        id: 'n26', name: 'N26', type: 'neobank', typeLabel: 'Neobank',
+                        gradient: 'from-emerald-400 to-emerald-600',
+                        wallets: { apple: true, google: true, samsung: true, garmin: true },
+                        cards: [
+                            { name: 'N26 Standard', network: 'Mastercard', fee: 'Free' },
+                            { name: 'N26 Smart', network: 'Mastercard', fee: '€4.90/mo' },
+                            { name: 'N26 You', network: 'Mastercard', fee: '€9.90/mo' },
+                            { name: 'N26 Metal', network: 'Mastercard', fee: '€16.90/mo' },
+                        ]
+                    },
+                    {
+                        id: 'dkb', name: 'DKB', type: 'direct', typeLabel: 'Direct Bank',
+                        gradient: 'from-blue-800 to-blue-900',
+                        wallets: { apple: true, google: true, samsung: false, garmin: false },
+                        cards: [
+                            { name: 'Visa Debitkarte', network: 'Visa', fee: 'Free' },
+                            { name: 'Girocard', network: 'Girocard', fee: 'Free' },
+                            { name: 'Visa Kreditkarte', network: 'Visa', fee: '€2.49/mo' },
+                        ]
+                    },
+                    {
+                        id: 'ing', name: 'ING', type: 'direct', typeLabel: 'Direct Bank',
+                        gradient: 'from-orange-500 to-orange-600',
+                        wallets: { apple: true, google: true, samsung: false, garmin: false },
+                        cards: [
+                            { name: 'Visa Debitkarte', network: 'Visa', fee: 'Free' },
+                            { name: 'Girocard', network: 'Girocard', fee: 'Free' },
+                        ]
+                    },
+                    {
+                        id: 'revolut', name: 'Revolut', type: 'neobank', typeLabel: 'Neobank',
+                        gradient: 'from-blue-500 to-blue-700',
+                        wallets: { apple: true, google: true, samsung: true, garmin: true },
+                        cards: [
+                            { name: 'Standard', network: 'Visa', fee: 'Free' },
+                            { name: 'Plus', network: 'Visa', fee: '€2.99/mo' },
+                            { name: 'Premium', network: 'Visa', fee: '€7.99/mo' },
+                            { name: 'Metal', network: 'Visa', fee: '€13.99/mo' },
+                            { name: 'Ultra', network: 'Visa', fee: '€45/mo' },
+                        ]
+                    },
+                    {
+                        id: 'wise', name: 'Wise', type: 'neobank', typeLabel: 'Neobank',
+                        gradient: 'from-lime-400 to-lime-500',
+                        wallets: { apple: true, google: true, samsung: true, garmin: true },
+                        cards: [
+                            { name: 'Wise Debit Card', network: 'Visa', fee: '€7 once' },
+                        ]
+                    },
+                    {
+                        id: 'c24', name: 'C24 Bank', type: 'neobank', typeLabel: 'Neobank',
+                        gradient: 'from-emerald-600 to-emerald-700',
+                        wallets: { apple: true, google: true, samsung: false, garmin: false },
+                        cards: [
+                            { name: 'C24 Smart', network: 'Mastercard', fee: 'Free' },
+                            { name: 'C24 Plus', network: 'Mastercard', fee: '€5.90/mo' },
+                            { name: 'C24 Max', network: 'Mastercard', fee: '€9.90/mo' },
+                        ]
+                    },
+                    {
+                        id: 'vivid', name: 'Vivid Money', type: 'neobank', typeLabel: 'Neobank',
+                        gradient: 'from-purple-500 to-purple-700',
+                        wallets: { apple: true, google: true, samsung: true, garmin: false },
+                        cards: [
+                            { name: 'Vivid Standard', network: 'Visa', fee: 'Free' },
+                            { name: 'Vivid Prime', network: 'Visa', fee: '€9.90/mo' },
+                        ]
+                    },
+                    {
+                        id: 'tomorrow', name: 'Tomorrow', type: 'neobank', typeLabel: 'Neobank',
+                        gradient: 'from-pink-400 to-pink-600',
+                        wallets: { apple: true, google: true, samsung: false, garmin: false },
+                        cards: [
+                            { name: 'Tomorrow Now', network: 'Visa', fee: 'Free' },
+                            { name: 'Tomorrow Change', network: 'Visa', fee: '€7/mo' },
+                            { name: 'Tomorrow Zero', network: 'Visa', fee: '€15/mo' },
+                        ]
+                    },
+                    {
+                        id: 'commerzbank', name: 'Commerzbank', type: 'traditional', typeLabel: 'Traditional',
+                        gradient: 'from-yellow-400 to-yellow-500',
+                        wallets: { apple: true, google: true, samsung: false, garmin: false },
+                        cards: [
+                            { name: 'Girocard', network: 'Girocard', fee: 'Free*' },
+                            { name: 'Visa Debitkarte', network: 'Visa', fee: 'Free*' },
+                            { name: 'Mastercard Kreditkarte', network: 'Mastercard', fee: '€39.90/yr' },
+                        ]
+                    },
+                    {
+                        id: 'comdirect', name: 'comdirect', type: 'direct', typeLabel: 'Direct Bank',
+                        gradient: 'from-yellow-300 to-yellow-400',
+                        wallets: { apple: true, google: true, samsung: false, garmin: false },
+                        cards: [
+                            { name: 'Visa Debitkarte', network: 'Visa', fee: 'Free' },
+                            { name: 'Girocard', network: 'Girocard', fee: 'Free' },
+                        ]
+                    },
+                    {
+                        id: 'deutsche', name: 'Deutsche Bank', type: 'traditional', typeLabel: 'Traditional',
+                        gradient: 'from-blue-700 to-blue-800',
+                        wallets: { apple: true, google: true, samsung: false, garmin: false },
+                        cards: [
+                            { name: 'Girocard', network: 'Girocard', fee: 'Varies' },
+                            { name: 'Mastercard Debit', network: 'Mastercard', fee: 'Varies' },
+                        ]
+                    },
+                    {
+                        id: 'consors', name: 'Consorsbank', type: 'direct', typeLabel: 'Direct Bank',
+                        gradient: 'from-sky-500 to-sky-600',
+                        wallets: { apple: true, google: true, samsung: false, garmin: false },
+                        cards: [
+                            { name: 'Visa Debitkarte', network: 'Visa', fee: 'Free' },
+                            { name: 'Girocard', network: 'Girocard', fee: 'Free' },
+                        ]
+                    },
+                    {
+                        id: 'bunq', name: 'bunq', type: 'neobank', typeLabel: 'Neobank',
+                        gradient: 'from-cyan-500 to-cyan-600',
+                        wallets: { apple: true, google: true, samsung: true, garmin: true },
+                        cards: [
+                            { name: 'bunq Easy Travel', network: 'Mastercard', fee: '€2.99/mo' },
+                            { name: 'bunq Easy Money', network: 'Mastercard', fee: '€8.99/mo' },
+                            { name: 'bunq Easy Green', network: 'Mastercard', fee: '€18.99/mo' },
+                        ]
+                    },
+                    {
+                        id: 'sparkasse', name: 'Sparkasse', type: 'traditional', typeLabel: 'Traditional',
+                        gradient: 'from-red-500 to-red-600',
+                        wallets: { apple: true, google: true, samsung: false, garmin: false },
+                        cards: [
+                            { name: 'Sparkassen-Card', network: 'Girocard', fee: 'Varies' },
+                            { name: 'Sparkassen Kreditkarte', network: 'Mastercard', fee: 'Varies' },
+                        ]
+                    },
+                    {
+                        id: 'traderepublic', name: 'Trade Republic', type: 'neobank', typeLabel: 'Neobank',
+                        gradient: 'from-gray-800 to-gray-900',
+                        wallets: { apple: true, google: true, samsung: false, garmin: false },
+                        cards: [
+                            { name: 'Trade Republic Card', network: 'Visa', fee: 'Free' },
+                        ]
+                    },
+                ],
+                
+                launchFeed: [
+                    { id: 1, date: '2026-01-28', type: 'new-card', title: 'Trade Republic launches mirror-finish card', description: 'New reflective steel card now available for all customers. Features 1% saveback on all purchases.', bank: 'Trade Republic' },
+                    { id: 2, date: '2026-01-15', type: 'wallet', title: 'DKB adds Google Pay support for Girocard', description: 'DKB customers can now add their Girocard to Google Pay for contactless payments in Germany.', bank: 'DKB' },
+                    { id: 3, date: '2025-12-20', type: 'design', title: 'N26 releases Winter Edition card designs', description: 'Limited edition card designs featuring winter themes now available for Metal and You subscribers.', bank: 'N26' },
+                    { id: 4, date: '2025-12-10', type: 'fee-change', title: 'Revolut adjusts Ultra tier pricing', description: 'Ultra subscription increased from €45 to €50/month. Existing subscribers keep current rate until renewal.', bank: 'Revolut' },
+                    { id: 5, date: '2025-11-25', type: 'wallet', title: 'bunq expands Garmin Pay to all tiers', description: 'Garmin Pay support now available for all bunq subscription tiers, previously limited to Easy Green.', bank: 'bunq' },
+                    { id: 6, date: '2025-11-15', type: 'new-card', title: 'C24 introduces Max tier with metal card', description: 'New premium tier with metal Mastercard, priority support, and enhanced cashback rates.', bank: 'C24 Bank' },
+                ],
+                
+                get filteredBanks() {
+                    return this.banks.filter(bank => {
+                        const matchesSearch = this.searchQuery === '' || 
+                            bank.name.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
+                            bank.cards.some(c => c.name.toLowerCase().includes(this.searchQuery.toLowerCase()));
+                        const matchesWallet = !this.walletFilter || bank.wallets[this.walletFilter];
+                        return matchesSearch && matchesWallet;
+                    });
+                },
+                
+                toggleWalletFilter(wallet) {
+                    this.walletFilter = this.walletFilter === wallet ? null : wallet;
+                },
+                
+                formatDate(dateStr) {
+                    const date = new Date(dateStr);
+                    return {
+                        month: date.toLocaleDateString('en-US', { month: 'short' }),
+                        day: date.getDate(),
+                        year: date.getFullYear()
+                    };
+                }
+            }
+        }
+    </script>
+</body>
+</html>
